@@ -59,6 +59,57 @@ cargo run
 
 Prérequis : `lm-sensors` installé et configuré (`sensors-detect`).
 
+## Utilisation par `geoservice-isochrone-v2`
+
+Le service Java `CpuTemperatureService`, dans
+`src/main/java/com/github/cunvoas/geoserviceisochrone/service/compute`, interroge
+`GET /metrics` avant les traitements batch `processShapes` et `processCarres`.
+Il compare `cpu_temperature` au seuil configuré (`75 °C` par défaut). Si le
+seuil est dépassé, le traitement est différé. Si l'endpoint est inaccessible ou
+sa réponse invalide, le batch continue.
+
+```mermaid
+flowchart LR
+    subgraph HOST[Hôte Proxmox]
+        Sensors["sensors -j<br/>(lm-sensors)"]
+        HW["Service REST Rust hw-sensors<br/>:1081/metrics"]
+        Sensors -->|"lecture capteurs"| HW
+    end
+    subgraph VM[VM Proxmox]
+        subgraph DOCKER[Docker]
+            Java["geoservice-isochrone-v2<br/>application Java"]
+            Batch["processShapes / processCarres"]
+            Java --> Batch
+        end
+    end
+    Java -- "HTTP GET /metrics<br/>cpu-metrics-url" --> HW
+    HW -- "réponse REST JSON" --> Java
+    Java -. "température > seuil : batch différé" .-> Batch
+```
+
+Configurer l'URL de l'API Rust depuis la VM (adresse joignable de l'hôte
+Proxmox et port publié/ouvert) :
+
+```yaml
+application:
+  feature-flipping:
+    cpu-metrics-url: http://192.168.1.30:1081/metrics
+    cpu-metrics-timeout-ms: 2000
+    cpu-temp-threshold: 75
+```
+
+Ces propriétés Spring peuvent aussi être fournies avec les variables
+d'environnement `APPLICATION_FEATURE_FLIPPING_CPU_METRICS_URL`,
+`APPLICATION_FEATURE_FLIPPING_CPU_METRICS_TIMEOUT_MS` et
+`APPLICATION_FEATURE_FLIPPING_CPU_TEMP_THRESHOLD`.
+
+L'API Rust est un service REST autonome : elle exécute `sensors -j`, construit
+sa réponse JSON puis la renvoie au client Java. Elle ne dépend pas de Prometheus.
+
+`CpuTemperatureService.isCpuOverheated()` lit le champ JSON `cpu_temperature`
+de la réponse (parsing Jackson, sans dépendance ajoutée). Si le champ est absent,
+`null`, ou si l'appel échoue, la méthode renvoie `false`.
+
 ## Dépendances (Cargo.toml)
 
 ```
