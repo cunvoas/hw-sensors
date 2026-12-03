@@ -53,7 +53,7 @@ Seuils CPU calibrés pour l'Intel Core 7 240H (TjMax 100 °C, TDP 45 W, Turbo ju
 
 | Matériel | Capteur Linux | TjMax / limite constructeur | `limit_calculations` (warn) | `shutdown` (critique) | `cpu-temp-threshold` (Java) |
 |---|---|---|---|---|---|
-| Raspberry Pi 4 (BCM2711) | `cpu_thermal` | 80 °C throttling, 85 °C max | 75 °C | 85 °C | 75 |
+| Raspberry Pi 4 (BCM2711) | `cpu_thermal` | 80 °C throttling, 85 °C max | 70 °C | 80 °C | 70 |
 | Intel N-series (N100, N305…) | `coretemp` | 105 °C | 85 °C | 95 °C | 85 |
 | Intel H-series (Core Ultra 200H, ex. Core 7 240H) | `coretemp` | 105 °C (T_sensor max, datasheet) | 85 °C | 95 °C | 85 |
 | Mini PC AMD (Ryzen mobile, Zen 4) | `k10temp` (Tctl) | 100 °C (Tjmax, AMD) | 85 °C | 95 °C | 85 |
@@ -72,7 +72,14 @@ Référence générale Intel : [Information about Temperature for Intel Processo
 
 Les lignes Raspberry Pi 4 et Intel 240H ne sont pas vérifiées. Le 285H affiche 110 °C sur ARK, la datasheet 200H indique 105 °C : utiliser la valeur la plus basse pour régler les seuils.
 
-**Attention au Raspberry Pi :** le code ne lit que les puces `coretemp` et `k10temp`. Sur un Pi, `cpu_temperature` vaut donc `null` tant que le filtre ne couvre pas `cpu_thermal`.
+Le Raspberry Pi est supporté : la sonde `cpu_thermal` est lue. Les seuils CPU se règlent par variables d'environnement (défauts 85/95, adaptés au 240H) :
+
+| Variable | Défaut | 240H (Proxmox) | Raspberry Pi |
+|---|---|---|---|
+| `CPU_WARN_TEMP` | 85 | 85 | 70 |
+| `CPU_SHUTDOWN_TEMP` | 95 | 95 | 80 |
+
+Le Pi a un throttling dès 80 °C : `CPU_SHUTDOWN_TEMP=80` déclenche donc `shutdown` au moment où il commence à brider.
 | `null` | Aucun seuil atteint | OK |
 
 Fonction `compute_advice()` in `src/main.rs:170`.

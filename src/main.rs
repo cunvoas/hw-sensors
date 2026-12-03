@@ -42,7 +42,7 @@ async fn get_metrics() -> impl Responder {
         .iter()
         .filter(|(name, _)| {
             let chip = name.split('/').next().unwrap_or("");
-            chip.contains("coretemp") || chip.contains("k10temp")
+            chip.contains("coretemp") || chip.contains("k10temp") || chip.contains("cpu_thermal")
         })
         .map(|(_, t)| *t)
         .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -92,7 +92,7 @@ fn extract_temperatures(sensors: &Value) -> Vec<(String, f64)> {
                     }
                     if let Some(feature_obj) = feature_data.as_object() {
                         for (key, val) in feature_obj {
-                            if key.ends_with("_input") {
+                            if key.starts_with("temp") && key.ends_with("_input") {
                                 if let Some(t) = val.as_f64() {
                                     if t > -50.0 && t < 200.0 {
                                         temps.push((format!("{chip}/{feature}"), t));
@@ -168,20 +168,24 @@ fn get_disk_info() -> DiskInfo {
     }
 }
 
+fn cpu_threshold(var: &str, default: f64) -> f64 {
+    std::env::var(var).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
 fn compute_advice(
     cpu_temp: Option<f64>,
     ambient_temp: Option<f64>,
     ram: &MemoryInfo,
     disk: &DiskInfo,
 ) -> Option<Advice> {
-    let cpu_ok = cpu_temp.map_or(true, |t| t < 95.0);
+    let cpu_ok = cpu_temp.map_or(true, |t| t < cpu_threshold("CPU_SHUTDOWN_TEMP", 95.0));
     let ambient_ok = ambient_temp.map_or(true, |t| t < 55.0);
 
     if !cpu_ok || !ambient_ok {
         return Some(Advice::Shutdown);
     }
 
-    let cpu_warn = cpu_temp.map_or(false, |t| t >= 85.0);
+    let cpu_warn = cpu_temp.map_or(false, |t| t >= cpu_threshold("CPU_WARN_TEMP", 85.0));
     let ambient_warn = ambient_temp.map_or(false, |t| t >= 40.0);
     let ram_warn = ram.used_percent >= 90.0;
     let disk_warn = disk.used_percent >= 95.0;
