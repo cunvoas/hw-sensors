@@ -48,6 +48,31 @@ Priorité décroissante. Premier match gagne.
 | `"limit_calculations"` | CPU ≥ 85°C **\|** ambiant ≥ 40°C **\|** RAM ≥ 90% **\|** disque ≥ 95% | Avertissement |
 
 Seuils CPU calibrés pour l'Intel Core 7 240H (TjMax 100 °C, TDP 45 W, Turbo jusqu'à 115 W) : un pic à 80–92 °C en charge batch est normal avant montée du ventilateur.
+
+### Préconisations par matériel
+
+| Matériel | Capteur Linux | TjMax / limite constructeur | `limit_calculations` (warn) | `shutdown` (critique) | `cpu-temp-threshold` (Java) |
+|---|---|---|---|---|---|
+| Raspberry Pi 4 (BCM2711) | `cpu_thermal` | 80 °C throttling, 85 °C max | 75 °C | 85 °C | 75 |
+| Intel N-series (N100, N305…) | `coretemp` | 105 °C | 85 °C | 95 °C | 85 |
+| Intel H-series (Core Ultra 200H, ex. Core 7 240H) | `coretemp` | 105 °C (T_sensor max, datasheet) | 85 °C | 95 °C | 85 |
+| Mini PC AMD (Ryzen mobile, Zen 4) | `k10temp` (Tctl) | 100 °C (Tjmax, AMD) | 85 °C | 95 °C | 85 |
+
+### Référence TjMax par CPU
+
+| CPU | Température max constructeur | Source |
+|---|---|---|
+| Intel N100 | 105 °C | [ARK Intel N100](https://www.intel.com/content/www/us/en/products/sku/231803/intel-processor-n100-6m-cache-up-to-3-40-ghz/specifications.html) |
+| Intel Core i3-N305 | 105 °C | [ARK Intel i3-N305](https://www.intel.com/content/www/us/en/products/sku/231805/intel-core-i3n305-processor-6m-cache-up-to-3-80-ghz/specifications.html) |
+| Intel Core Ultra 200H (ex. 285H) | 105 °C (T_sensor max, datasheet) ; 110 °C annoncé sur ARK pour 285H | [Datasheet 200H/200U](https://cdrdv2-public.intel.com/842704/842704-002.pdf) ; [ARK 285H](https://www.intel.com/content/www/us/en/products/sku/241747/intel-core-ultra-9-processor-285h-24m-cache-up-to-5-40-ghz/specifications.html) |
+| Intel Core 7 240H | non trouvé dans les sources : à vérifier sur ARK | [Intel ARK](https://ark.intel.com) |
+| AMD Ryzen 7 8845HS (Zen 4) | 100 °C (Tjmax) | [AMD 8845HS](https://www.amd.com/en/products/processors/laptop/ryzen/8000-series/amd-ryzen-7-8845hs.html) |
+
+Référence générale Intel : [Information about Temperature for Intel Processors](https://www.intel.com/content/www/us/en/support/articles/000005597/processors.html).
+
+Les lignes Raspberry Pi 4 et Intel 240H ne sont pas vérifiées. Le 285H affiche 110 °C sur ARK, la datasheet 200H indique 105 °C : utiliser la valeur la plus basse pour régler les seuils.
+
+**Attention au Raspberry Pi :** le code ne lit que les puces `coretemp` et `k10temp`. Sur un Pi, `cpu_temperature` vaut donc `null` tant que le filtre ne couvre pas `cpu_thermal`.
 | `null` | Aucun seuil atteint | OK |
 
 Fonction `compute_advice()` in `src/main.rs:170`.
@@ -95,7 +120,7 @@ Proxmox et port publié/ouvert) :
 ```yaml
 application:
   feature-flipping:
-    cpu-metrics-url: http://192.168.1.30:1081/metrics
+    cpu-metrics-url: http://192.168.8.21:1081/metrics
     cpu-metrics-timeout-ms: 2000
     cpu-temp-threshold: 85
 ```
