@@ -44,8 +44,10 @@ Priorité décroissante. Premier match gagne.
 
 | `advice` | Déclencheurs | Seuil |
 |---|---|---|
-| `"shutdown"` | CPU ≥ 85°C **\|** ambiant ≥ 55°C | Critique |
-| `"limit_calculations"` | CPU ≥ 70°C **\|** ambiant ≥ 40°C **\|** RAM ≥ 90% **\|** disque ≥ 95% | Avertissement |
+| `"shutdown"` | CPU ≥ 95°C **\|** ambiant ≥ 55°C | Critique |
+| `"limit_calculations"` | CPU ≥ 85°C **\|** ambiant ≥ 40°C **\|** RAM ≥ 90% **\|** disque ≥ 95% | Avertissement |
+
+Seuils CPU calibrés pour l'Intel Core 7 240H (TjMax 100 °C, TDP 45 W, Turbo jusqu'à 115 W) : un pic à 80–92 °C en charge batch est normal avant montée du ventilateur.
 | `null` | Aucun seuil atteint | OK |
 
 Fonction `compute_advice()` in `src/main.rs:170`.
@@ -64,7 +66,7 @@ Prérequis : `lm-sensors` installé et configuré (`sensors-detect`).
 Le service Java `CpuTemperatureService`, dans
 `src/main/java/com/github/cunvoas/geoserviceisochrone/service/compute`, interroge
 `GET /metrics` avant les traitements batch `processShapes` et `processCarres`.
-Il compare `cpu_temperature` au seuil configuré (`75 °C` par défaut). Si le
+Il compare `cpu_temperature` au seuil configuré (`75 °C` par défaut, à relever à `85` pour le 240H). Si le
 seuil est dépassé, le traitement est différé. Si l'endpoint est inaccessible ou
 sa réponse invalide, le batch continue.
 
@@ -95,7 +97,7 @@ application:
   feature-flipping:
     cpu-metrics-url: http://192.168.1.30:1081/metrics
     cpu-metrics-timeout-ms: 2000
-    cpu-temp-threshold: 75
+    cpu-temp-threshold: 85
 ```
 
 Ces propriétés Spring peuvent aussi être fournies avec les variables

@@ -174,14 +174,14 @@ fn compute_advice(
     ram: &MemoryInfo,
     disk: &DiskInfo,
 ) -> Option<Advice> {
-    let cpu_ok = cpu_temp.map_or(true, |t| t < 85.0);
+    let cpu_ok = cpu_temp.map_or(true, |t| t < 95.0);
     let ambient_ok = ambient_temp.map_or(true, |t| t < 55.0);
 
     if !cpu_ok || !ambient_ok {
         return Some(Advice::Shutdown);
     }
 
-    let cpu_warn = cpu_temp.map_or(false, |t| t >= 70.0);
+    let cpu_warn = cpu_temp.map_or(false, |t| t >= 85.0);
     let ambient_warn = ambient_temp.map_or(false, |t| t >= 40.0);
     let ram_warn = ram.used_percent >= 90.0;
     let disk_warn = disk.used_percent >= 95.0;
