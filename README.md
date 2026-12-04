@@ -1,5 +1,14 @@
 # HW Sensors — REST API de métriques machine
 
+
+## pré-requis
+
+Ce microservice est un wrapper de **lm-sensors** pour exposer la température de l'hôte aux conteneurs Docker et fait office clim lowtech 🥵. Quand il fait trop chaud, on fait une pause !
+
+```shell
+sudo apt install lm-sensors
+```
+
 ## Stack
 - Rust edition 2024
 - Actix-web 4.14 (HTTP)
